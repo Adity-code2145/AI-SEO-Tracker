@@ -68,6 +68,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
         };
     }, [api, token]);
 
+    // Warm up sleeping backend (e.g. Render free tier) once on initial load when logged out
+    useEffect(() => {
+        if (localStorage.getItem("token")) return;
+        const controller = new AbortController();
+        fetch(`${BACKEND_URL}/`, { method: "GET", signal: controller.signal }).catch(() => {
+            // Ignore warm-up errors; actual requests surface errors to the user
+        });
+        return () => controller.abort();
+    }, []);
+
     const login = async (email: string, password: string) => {
         try {
             const { data } = await api.post("/api/auth/login", { email, password });
@@ -77,10 +87,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
             setToken(data.token);
             return { success: true };
         } catch (error: unknown) {
-            const message = axios.isAxiosError<{ message?: string }>(error)
-                ? error.response?.data?.message
-                : undefined;
-            return { success: false, message: message || "Login failed" };
+            if (axios.isAxiosError<{ message?: string }>(error)) {
+                if (!error.response) {
+                    return {
+                        success: false,
+                        message: "Server is waking up or unreachable. Please wait 30 seconds and try again.",
+                    };
+                }
+                return { success: false, message: error.response.data?.message || "Login failed" };
+            }
+            return { success: false, message: "Login failed" };
         }
     };
 
@@ -93,10 +109,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
             setToken(data.token);
             return { success: true };
         } catch (error: unknown) {
-            const message = axios.isAxiosError<{ message?: string }>(error)
-                ? error.response?.data?.message
-                : undefined;
-            return { success: false, message: message || "Registration failed" };
+            if (axios.isAxiosError<{ message?: string }>(error)) {
+                if (!error.response) {
+                    return {
+                        success: false,
+                        message: "Server is waking up or unreachable. Please wait 30 seconds and try again.",
+                    };
+                }
+                return { success: false, message: error.response.data?.message || "Registration failed" };
+            }
+            return { success: false, message: "Registration failed" };
         }
     };
 
