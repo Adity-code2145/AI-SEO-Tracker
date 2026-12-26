@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { CheckCircle } from "lucide-react";
+import toast from "react-hot-toast";
 
 export default function Pricing() {
     return (
@@ -21,7 +22,7 @@ export default function Pricing() {
                             <span className="text-muted-foreground">/month</span>
                         </div>
                         <ul className="space-y-3 mb-8 flex-1">
-                            {["5 analyses per day", "Full SEO report", "Keyword analysis", "Issue detection", "Export results"].map((item) => (
+                            {["50 analyses per day", "Full SEO report", "Keyword analysis", "Issue detection", "Export results"].map((item) => (
                                 <li key={item} className="flex items-center gap-2 text-sm text-muted-foreground">
                                     <CheckCircle size={16} className="text-primary shrink-0" />
                                     {item}
@@ -51,7 +52,12 @@ export default function Pricing() {
                                 </li>
                             ))}
                         </ul>
-                        <button className="w-full py-3 rounded-xl bg-primary text-primary-foreground text-center text-sm hover:opacity-90 transition-opacity" style={{ color: "var(--background)" }}>
+                        <button
+                            type="button"
+                            onClick={() => toast("Pro plan is coming soon! Enjoy 50 free analyses per day for now.", { icon: "🚀" })}
+                            className="w-full py-3 rounded-xl bg-primary text-primary-foreground text-center text-sm hover:opacity-90 transition-opacity cursor-pointer"
+                            style={{ color: "var(--background)" }}
+                        >
                             Upgrade to Pro
                         </button>
                     </div>

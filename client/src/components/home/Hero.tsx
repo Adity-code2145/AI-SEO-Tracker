@@ -19,7 +19,7 @@ export default function Hero() {
                     <div className="absolute bg-blue-600 size-2 rounded-full animate-ping"></div>
                     <div className="bg-blue-600 size-1.5 rounded-full"></div>
                 </div>
-                Powered by BrowserBase & Gemini AI
+                Powered by Gemini AI & SerpApi
             </div>
             <h1 className="text-4xl sm:text-5xl md:text-6xl font-medium leading-tight mb-6 text-foreground">
                 Analyze & Boost Your <span className="gradient-text dm-serif">SEO Rankings</span>
@@ -41,7 +41,7 @@ export default function Hero() {
                 </div>
             </form>
 
-            <p className="text-muted-foreground text-sm mt-6 ">Free — No credit card required • 5 analyses per day</p>
+            <p className="text-muted-foreground text-sm mt-6 ">Free — No credit card required • 50 analyses per day</p>
 
             {/* Animated Wave */}
             <div className="absolute bottom-0 left-0 w-full overflow-hidden pointer-events-none -z-1">

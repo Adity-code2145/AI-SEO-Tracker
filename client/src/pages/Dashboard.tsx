@@ -131,7 +131,7 @@ export default function Dashboard() {
                         </div>
                         <div>
                             <p className="text-2xl font-bold text-foreground">
-                                {user?.plan === "free" ? `${Math.max(0, 5 - (user?.analysisCount || 0))}` : "∞"}
+                                {user?.plan === "free" ? `${Math.max(0, 50 - (user?.analysisCount || 0))}` : "∞"}
                             </p>
                             <p className="text-xs text-muted-foreground">Scans Left Today</p>
                         </div>
