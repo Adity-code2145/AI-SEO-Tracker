@@ -5,7 +5,7 @@ import { domainMatches, normalizeDomain, normalizeKeyword } from "./rankUtils.js
 const RESULTS_PER_PAGE = 10;
 const MAX_PAGES = 5;
 
-export function buildRankResult(keyword, targetDomain, results, country, language) {
+export function buildRankResult(keyword, targetDomain, results, country, language, maxPages = MAX_PAGES) {
     const cleanTarget = normalizeDomain(targetDomain);
     const found = results.find((result) => domainMatches(cleanTarget, result.domain));
 
@@ -18,7 +18,7 @@ export function buildRankResult(keyword, targetDomain, results, country, languag
         snippet: found?.snippet || "",
         competitors: results.filter((result) => !domainMatches(cleanTarget, result.domain)).slice(0, 10),
         totalResultsScanned: results.length,
-        maxResults: MAX_PAGES * RESULTS_PER_PAGE,
+        maxResults: maxPages * RESULTS_PER_PAGE,
         country,
         language,
     };
@@ -124,19 +124,105 @@ async function acceptGoogleConsent(page) {
     }
 }
 
+function isGoogleSignInWall(pageUrl, pageTitle = "") {
+    if (pageUrl.hostname === "accounts.google.com") return true;
+    return /\bsign in to continue\b/i.test(pageTitle);
+}
+
+function getConfiguredMaxPages(environment, defaultPages) {
+    const parsed = parseInt(environment.RANK_MAX_PAGES, 10);
+    if (!Number.isFinite(parsed) || parsed < 1) return defaultPages;
+    return Math.min(MAX_PAGES, parsed);
+}
+
+async function rankTrackerWithSerpApi(normalizedKeyword, cleanTarget, apiKey, country, language, environment, fetchImpl) {
+    const maxPages = getConfiguredMaxPages(environment, 3);
+    const allResults = [];
+    let found = null;
+
+    for (let googlePage = 0; googlePage < maxPages; googlePage += 1) {
+        const searchUrl = new URL("https://serpapi.com/search.json");
+        searchUrl.searchParams.set("engine", "google");
+        searchUrl.searchParams.set("q", normalizedKeyword);
+        searchUrl.searchParams.set("gl", country);
+        searchUrl.searchParams.set("hl", language);
+        searchUrl.searchParams.set("google_domain", "google.com");
+        searchUrl.searchParams.set("start", String(googlePage * RESULTS_PER_PAGE));
+        searchUrl.searchParams.set("api_key", apiKey);
+
+        const response = await fetchImpl(searchUrl.href, {
+            method: "GET",
+            signal: AbortSignal.timeout(20000),
+        });
+
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok || payload?.error) {
+            const detail = payload?.error || `HTTP ${response.status}`;
+            throw new Error(`SerpApi search failed: ${detail}`);
+        }
+
+        const organicItems = Array.isArray(payload.organic_results) ? payload.organic_results : [];
+        if (organicItems.length === 0) {
+            if (googlePage === 0) {
+                throw new Error("SerpApi returned no organic results for this keyword.");
+            }
+            break;
+        }
+
+        const mapped = mapGoogleOrganicResults(
+            organicItems.map((item) => ({
+                url: item.link,
+                title: item.title,
+                snippet: item.snippet,
+            })),
+            allResults.length,
+        );
+
+        for (const result of mapped) {
+            allResults.push(result);
+            if (!found && domainMatches(cleanTarget, result.domain)) {
+                found = result;
+            }
+        }
+
+        if (found) break;
+        if (!payload.serpapi_pagination?.next) break;
+    }
+
+    return {
+        success: true,
+        data: buildRankResult(normalizedKeyword, cleanTarget, allResults, country, language, maxPages),
+    };
+}
+
 export async function rankTracker(keyword, targetDomain, dependencies = {}) {
     let browser;
     try {
         const environment = dependencies.environment || process.env;
-        const apiKey = environment.BROWSERBASE_API_KEY;
-        if (!apiKey) {
-            throw new Error("BROWSERBASE_API_KEY is not configured. Add it to server/.env.");
-        }
-
         const normalizedKeyword = normalizeKeyword(keyword);
         const cleanTarget = normalizeDomain(targetDomain);
         const country = (environment.GOOGLE_SEARCH_COUNTRY || "in").toLowerCase();
         const language = (environment.GOOGLE_SEARCH_LANGUAGE || "en").toLowerCase();
+        const fetchImpl = dependencies.fetchImpl || fetch;
+
+        const serpApiKey = environment.SERP_API_KEY || environment.SERPAPI_KEY;
+        if (serpApiKey) {
+            return await rankTrackerWithSerpApi(
+                normalizedKeyword,
+                cleanTarget,
+                serpApiKey,
+                country,
+                language,
+                environment,
+                fetchImpl,
+            );
+        }
+
+        const apiKey = environment.BROWSERBASE_API_KEY;
+        if (!apiKey) {
+            throw new Error("Neither SERP_API_KEY nor BROWSERBASE_API_KEY is configured. Add SERP_API_KEY to server/.env.");
+        }
+
         const browserbase = (dependencies.createBrowserbase || ((key) => new Browserbase({ apiKey: key })))(apiKey);
         const session = await browserbase.sessions.create({
             browserSettings: { blockAds: true },
@@ -151,7 +237,6 @@ export async function rankTracker(keyword, targetDomain, dependencies = {}) {
 
         const allResults = [];
         let found = null;
-        const fetchImpl = dependencies.fetchImpl || fetch;
 
         for (let googlePage = 0; googlePage < MAX_PAGES; googlePage += 1) {
             const searchUrl = new URL("https://www.google.com/search");
@@ -165,8 +250,13 @@ export async function rankTracker(keyword, targetDomain, dependencies = {}) {
             await page.goto(searchUrl.href, { waitUntil: "domcontentloaded" });
             await acceptGoogleConsent(page);
 
-            if (/\/sorry(?:\/|$)/i.test(new URL(page.url()).pathname)) {
+            const currentUrl = new URL(page.url());
+            if (/\/sorry(?:\/|$)/i.test(currentUrl.pathname)) {
                 throw new Error("Google blocked this Browserbase search. Wait before refreshing or use a different browser session.");
+            }
+            const initialTitle = typeof page.title === "function" ? await page.title() : "";
+            if (isGoogleSignInWall(currentUrl, initialTitle)) {
+                throw new Error("Google required sign-in for this search (automated search gated). Wait before retrying, or switch to a dedicated SERP API.");
             }
 
             let extractedResults = [];
@@ -179,8 +269,12 @@ export async function rankTracker(keyword, targetDomain, dependencies = {}) {
                     extractedResults = await (dependencies.extractResults || extractGoogleOrganicResults)(page, googlePage);
                     if (extractedResults.length > 0) break;
                 } catch (error) {
+                    const retryUrl = new URL(page.url());
+                    const title = typeof page.title === "function" ? await page.title() : "";
+                    if (isGoogleSignInWall(retryUrl, title)) {
+                        throw new Error("Google required sign-in for this search (automated search gated). Wait before retrying, or switch to a dedicated SERP API.", { cause: error });
+                    }
                     if (retry === 1) {
-                        const title = await page.title();
                         throw new Error(`Google returned no readable results (page title: "${title}").`, { cause: error });
                     }
                 }

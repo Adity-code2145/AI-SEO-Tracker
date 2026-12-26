@@ -6,17 +6,21 @@ import {
     rankTracker,
 } from "../services/rankTrackerService.js";
 
-function createBrowserHarness({ resultsByPage, blocked = false }) {
+function createBrowserHarness({ resultsByPage, blocked = false, pageTitle = "Google Search", redirectUrl } = {}) {
     const visitedUrls = [];
+    let reloadCount = 0;
     const page = {
         currentUrl: "https://www.google.com/",
         setDefaultNavigationTimeout() {},
         async goto(url) {
-            this.currentUrl = blocked ? "https://www.google.com/sorry/index" : url;
+            this.currentUrl = redirectUrl || (blocked ? "https://www.google.com/sorry/index" : url);
             visitedUrls.push(url);
         },
         url() {
             return this.currentUrl;
+        },
+        async title() {
+            return pageTitle;
         },
         locator() {
             return { first: () => ({ count: async () => 0 }) };
@@ -26,7 +30,9 @@ function createBrowserHarness({ resultsByPage, blocked = false }) {
         },
         async waitForSelector() {},
         async waitForTimeout() {},
-        async reload() {},
+        async reload() {
+            reloadCount += 1;
+        },
     };
     let closed = false;
     const browser = {
@@ -41,6 +47,9 @@ function createBrowserHarness({ resultsByPage, blocked = false }) {
 
     return {
         visitedUrls,
+        get reloadCount() {
+            return reloadCount;
+        },
         get closed() {
             return closed;
         },
@@ -130,13 +139,117 @@ test("returns a clear error when Browserbase's Google request is blocked", async
     assert.equal(harness.closed, true);
 });
 
-test("requires the Browserbase API key", async () => {
+test("fails fast with a clear error when Google shows a sign-in wall", async () => {
+    const harness = createBrowserHarness({
+        resultsByPage: [],
+        pageTitle: "Sign in to continue—Google Search",
+    });
+    const result = await rankTracker("job portal", "unstop.com", harness.dependencies);
+
+    assert.equal(result.success, false);
+    assert.match(result.error, /Google required sign-in/);
+    assert.equal(harness.reloadCount, 0);
+    assert.equal(harness.closed, true);
+});
+
+test("requires SERP_API_KEY or BROWSERBASE_API_KEY", async () => {
     const result = await rankTracker("react", "react.dev", {
         environment: {},
     });
 
     assert.equal(result.success, false);
-    assert.match(result.error, /BROWSERBASE_API_KEY is not configured/);
+    assert.match(result.error, /SERP_API_KEY.*BROWSERBASE_API_KEY/i);
+});
+
+test("uses SerpApi when SERP_API_KEY is configured and stops once domain is found", async () => {
+    const requestedUrls = [];
+    const result = await rankTracker("job portal", "unstop.com", {
+        environment: {
+            SERP_API_KEY: "test-serp-key",
+            BROWSERBASE_API_KEY: "should-not-be-used",
+            GOOGLE_SEARCH_COUNTRY: "in",
+            GOOGLE_SEARCH_LANGUAGE: "en",
+        },
+        createBrowserbase: () => {
+            throw new Error("Browserbase should not be called when SERP_API_KEY is set");
+        },
+        fetchImpl: async (url) => {
+            requestedUrls.push(url);
+            return {
+                ok: true,
+                status: 200,
+                json: async () => ({
+                    organic_results: [
+                        { link: "https://www.naukri.com/", title: "Naukri", snippet: "Jobs in India" },
+                        { link: "https://unstop.com/job-portal", title: "Unstop Job Portal", snippet: "Find jobs" },
+                    ],
+                    serpapi_pagination: { next: "https://serpapi.com/search.json?start=10" },
+                }),
+            };
+        },
+    });
+
+    assert.equal(result.success, true);
+    assert.equal(requestedUrls.length, 1);
+    assert.match(requestedUrls[0], /serpapi\.com\/search\.json/);
+    assert.match(requestedUrls[0], /api_key=test-serp-key/);
+    assert.match(requestedUrls[0], /gl=in/);
+    assert.equal(result.data.position, 2);
+    assert.equal(result.data.page, 1);
+    assert.equal(result.data.maxResults, 30);
+    assert.equal(result.data.competitors.length, 1);
+});
+
+test("paginates SerpApi results until target domain is found or pagination ends", async () => {
+    const requestedUrls = [];
+    const pages = [
+        {
+            organic_results: Array.from({ length: 10 }, (_, index) => ({
+                link: `https://site${index}.example/`,
+                title: `Site ${index}`,
+                snippet: "",
+            })),
+            serpapi_pagination: { next: "https://serpapi.com/search.json?start=10" },
+        },
+        {
+            organic_results: [
+                { link: "https://unstop.com/job-portal", title: "Unstop", snippet: "Jobs" },
+            ],
+        },
+    ];
+
+    const result = await rankTracker("job portal", "unstop.com", {
+        environment: {
+            SERPAPI_KEY: "alias-serp-key",
+            GOOGLE_SEARCH_COUNTRY: "in",
+            GOOGLE_SEARCH_LANGUAGE: "en",
+        },
+        fetchImpl: async (url) => {
+            requestedUrls.push(url);
+            const page = pages[requestedUrls.length - 1];
+            return { ok: true, status: 200, json: async () => page };
+        },
+    });
+
+    assert.equal(result.success, true);
+    assert.equal(requestedUrls.length, 2);
+    assert.match(requestedUrls[1], /start=10/);
+    assert.equal(result.data.position, 11);
+    assert.equal(result.data.page, 2);
+});
+
+test("returns a clear error when SerpApi responds with an error", async () => {
+    const result = await rankTracker("job portal", "unstop.com", {
+        environment: { SERP_API_KEY: "bad-key" },
+        fetchImpl: async () => ({
+            ok: false,
+            status: 401,
+            json: async () => ({ error: "Invalid API key." }),
+        }),
+    });
+
+    assert.equal(result.success, false);
+    assert.match(result.error, /SerpApi search failed: Invalid API key\./);
 });
 
 test("matches target domains and reports successful missing ranks", () => {
