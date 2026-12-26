@@ -18,10 +18,12 @@ import {
     Loader2,
     Sparkles,
     RefreshCw,
+    Download,
 } from "lucide-react";
 import { useApp } from "../context/useApp";
 import axios from "axios";
 import toast from "react-hot-toast";
+import { generateSeoReportPdf } from "../utils/generateSeoReportPdf";
 
 interface AnalysisData {
     _id: string;
@@ -85,7 +87,35 @@ export default function Report() {
     const [error, setError] = useState("");
     const [activeTab, setActiveTab] = useState("overview");
     const [generatingAi, setGeneratingAi] = useState(false);
+    const [downloadingPdf, setDownloadingPdf] = useState(false);
     const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+    const handleDownloadPdf = async () => {
+        if (!analysis || downloadingPdf) return;
+        setDownloadingPdf(true);
+        try {
+            await generateSeoReportPdf({
+                _id: analysis._id,
+                url: analysis.url,
+                overallScore: analysis.overallScore,
+                createdAt: analysis.createdAt,
+                loadTime: analysis.loadTime,
+                pageSize: analysis.pageSize,
+                wordCount: analysis.wordCount,
+                categories: analysis.categories || { seo: 0, performance: 0, accessibility: 0, bestPractices: 0 },
+                issues: analysis.issues || [],
+                aiSummary: analysis.aiSummary,
+                aiRecommendations: analysis.aiRecommendations,
+                aiKeywordSuggestions: analysis.aiKeywordSuggestions,
+            });
+            toast.success("PDF report downloaded!");
+        } catch (err: unknown) {
+            console.error("Failed to generate PDF report:", err);
+            toast.error("Failed to generate PDF report. Please try again.");
+        } finally {
+            setDownloadingPdf(false);
+        }
+    };
 
     const handleGenerateAi = async () => {
         if (!id || generatingAi) return;
@@ -335,6 +365,26 @@ export default function Report() {
                                 </span>
                             </div>
                         </div>
+                        <button
+                            type="button"
+                            onClick={handleDownloadPdf}
+                            disabled={downloadingPdf}
+                            id="download-pdf-btn"
+                            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50 shrink-0 cursor-pointer"
+                            style={{ color: "var(--background)" }}
+                        >
+                            {downloadingPdf ? (
+                                <>
+                                    <Loader2 size={16} className="animate-spin" />
+                                    <span>Generating PDF...</span>
+                                </>
+                            ) : (
+                                <>
+                                    <Download size={16} />
+                                    <span>Download PDF</span>
+                                </>
+                            )}
+                        </button>
                     </div>
                 </div>
 
