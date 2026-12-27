@@ -4,8 +4,6 @@
 # Frontend → http://localhost:3000
 # Backend  → http://localhost:5000
 
-version: "3.9"
-
 services:
   # ── Backend (Node / Express) ──────────────────────────────────────────────
   backend:
