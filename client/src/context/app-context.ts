@@ -18,6 +18,7 @@ export interface AppContextType {
     api: AxiosInstance;
     login: (email: string, password: string) => Promise<{ success: boolean; message?: string }>;
     register: (name: string, email: string, password: string) => Promise<{ success: boolean; message?: string }>;
+    googleLogin: (credential: string) => Promise<{ success: boolean; message?: string }>;
     logout: () => void;
     refreshUser: () => Promise<void>;
 }

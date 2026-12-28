@@ -122,6 +122,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
     };
 
+    const googleLogin = async (credential: string) => {
+        try {
+            const { data } = await api.post("/api/auth/google", { credential });
+            if (!data.success) return { success: false, message: data.message };
+            localStorage.setItem("token", data.token);
+            setUser(data.user);
+            setToken(data.token);
+            return { success: true };
+        } catch (error: unknown) {
+            if (axios.isAxiosError<{ message?: string }>(error)) {
+                if (!error.response) {
+                    return {
+                        success: false,
+                        message: "Server is waking up or unreachable. Please wait 30 seconds and try again.",
+                    };
+                }
+                return { success: false, message: error.response.data?.message || "Google sign-in failed" };
+            }
+            return { success: false, message: "Google sign-in failed" };
+        }
+    };
+
     const logout = () => {
         localStorage.removeItem("token");
         setToken(null);
@@ -130,7 +152,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
 
     return (
-        <AppContext.Provider value={{ user, token, loading, api, login, register, logout, refreshUser }}>
+        <AppContext.Provider value={{ user, token, loading, api, login, register, googleLogin, logout, refreshUser }}>
             {children}
         </AppContext.Provider>
     );
