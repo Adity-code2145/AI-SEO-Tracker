@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "server": "nodemon server.js",
+    "worker": "node workers/analysisWorker.js",
     "test": "node --test"
   },
   "keywords": [],
@@ -17,10 +18,12 @@
     "@google/genai": "^2.28.0",
     "@google/generative-ai": "^0.24.1",
     "bcrypt": "^6.0.0",
+    "bullmq": "^6.9.7",
     "cors": "^2.8.6",
     "dotenv": "^18.0.0",
     "express": "^5.2.1",
     "google-auth-library": "^11.4.1",
+    "ioredis": "^6.2.0",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.10.1",
     "playwright-core": "^1.63.0"

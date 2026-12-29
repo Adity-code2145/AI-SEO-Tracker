@@ -3,6 +3,7 @@ import Analysis from "../models/Analysis.js";
 import User from "../models/User.js";
 import { validateAndNormalizeUrl } from "../services/ssrfGuard.js";
 import { executeAnalysis } from "../services/analysisService.js";
+import { enqueueAnalysis } from "../queues/analysisQueue.js";
 import { getGeminiInsights } from "../services/geminiService.js";
 
 // Create / Start analysis for a URL
@@ -25,7 +26,8 @@ export const createAnalysis = async (req, res) => {
             return res.status(404).json({ success: false, message: "User not found" });
         }
 
-        // Quota check for free plan (5 scans per day)
+        // Quota check for free plan (configurable via FREE_PLAN_DAILY_LIMIT, defaults to 50)
+        const freePlanDailyLimit = Math.max(1, parseInt(process.env.FREE_PLAN_DAILY_LIMIT || "50", 10) || 50);
         const now = new Date();
         const lastDate = user.lastAnalysisDate ? new Date(user.lastAnalysisDate) : null;
         const isSameDay = lastDate && lastDate.toDateString() === now.toDateString();
@@ -34,10 +36,10 @@ export const createAnalysis = async (req, res) => {
             user.analysisCount = 0;
         }
 
-        if (user.plan === "free" && user.analysisCount >= 50) {
+        if (user.plan === "free" && user.analysisCount >= freePlanDailyLimit) {
             return res.status(429).json({
                 success: false,
-                message: "Daily limit reached (50 scans per day for Free plan). Upgrade to Pro for unlimited scans.",
+                message: `Daily limit reached (${freePlanDailyLimit} scans per day for Free plan). Upgrade to Pro for unlimited scans.`,
             });
         }
 
@@ -58,10 +60,13 @@ export const createAnalysis = async (req, res) => {
             analysis,
         });
 
-        // Run analysis in background
-        void executeAnalysis(analysis._id).catch((err) => {
-            console.error(`Background analysis error for ${analysis._id}:`, err.message);
-        });
+        // Queue via Redis/BullMQ when REDIS_URL is configured; otherwise run in-process
+        const queued = await enqueueAnalysis(analysis._id);
+        if (!queued) {
+            void executeAnalysis(analysis._id).catch((err) => {
+                console.error(`Background analysis error for ${analysis._id}:`, err.message);
+            });
+        }
     } catch (error) {
         console.error("Create analysis error:", error.message);
         res.status(500).json({ success: false, message: "Internal server error" });

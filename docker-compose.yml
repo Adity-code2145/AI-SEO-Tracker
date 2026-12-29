@@ -5,6 +5,19 @@
 # Backend  → http://localhost:5000
 
 services:
+  # ── Redis (BullMQ Job Queue for Horizontal Scaling) ───────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: seo_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
   # ── Backend (Node / Express) ──────────────────────────────────────────────
   backend:
     build:
@@ -24,12 +37,35 @@ services:
       BROWSERBASE_API_KEY: ${BROWSERBASE_API_KEY}
       GOOGLE_SEARCH_COUNTRY: ${GOOGLE_SEARCH_COUNTRY:-in}
       GOOGLE_SEARCH_LANGUAGE: ${GOOGLE_SEARCH_LANGUAGE:-en}
-      CLIENT_URL: http://localhost:3000
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:3000}
+    depends_on:
+      redis:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:5000/"]
       interval: 30s
       timeout: 10s
       retries: 3
+
+  # ── Analysis Worker (Scale horizontally: docker compose up --scale worker=3) ─
+  worker:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    command: ["npm", "run", "worker"]
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      MONGODB_URI: ${MONGODB_URI}
+      JWT_SECRET: ${JWT_SECRET}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-5}
+    depends_on:
+      redis:
+        condition: service_healthy
 
   # ── Frontend (React → Nginx) ──────────────────────────────────────────────
   frontend:
