@@ -2,7 +2,7 @@
 
 # 🚀 Rank Pilot — AI SEO Tracker & SERP Analyzer
 
-### *Next-Gen Technical SEO Audit Engine, Google Keyword Rank Tracker & Gemini-Powered AI Consultant*
+### *Full-Stack Technical SEO Audit Engine, Google Keyword Rank Tracker & Gemini-Powered AI Consultant*
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-ai--seo--tracker.vercel.app-00df9a?style=for-the-badge&logo=vercel&logoColor=white)](https://ai-seo-tracker.vercel.app)
 [![API Status](https://img.shields.io/badge/Render%20Backend-Online-46E3B7?style=for-the-badge&logo=render&logoColor=white)](https://seo-tracker-backend-u651.onrender.com)
@@ -17,6 +17,8 @@
 [![Node.js](https://img.shields.io/badge/Node.js%2020-43853D?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Express 5](https://img.shields.io/badge/Express%205-000000?style=flat-square&logo=express&logoColor=white)](https://expressjs.com/)
 [![MongoDB](https://img.shields.io/badge/MongoDB%20Atlas-4EA94B?style=flat-square&logo=mongodb&logoColor=white)](https://www.mongodb.com/)
+[![Redis](https://img.shields.io/badge/Redis%207-DC382D?style=flat-square&logo=redis&logoColor=white)](https://redis.io/)
+[![BullMQ](https://img.shields.io/badge/BullMQ-Job%20Queue-FF6B6B?style=flat-square)](https://docs.bullmq.io/)
 [![Google Gemini](https://img.shields.io/badge/Google%20Gemini%20AI-8E75C2?style=flat-square&logo=google&logoColor=white)](https://ai.google.dev/)
 [![Docker](https://img.shields.io/badge/Docker%20Containerized-2496ED?style=flat-square&logo=docker&logoColor=white)](https://www.docker.com/)
 
@@ -24,9 +26,9 @@
   <a href="#-key-features">Key Features</a> •
   <a href="#-system-architecture">Architecture</a> •
   <a href="#-live-demo--preview">Live Demo</a> •
-  <a href="#-quick-start">Quick Start</a> •
-  <a href="#-docker-deployment">Docker</a> •
-  <a href="#-api-documentation">API Reference</a> •
+  <a href="#-quick-start-local-development">Quick Start</a> •
+  <a href="#-docker-deployment--horizontal-scaling">Docker & Scaling</a> •
+  <a href="#-api-reference">API Reference</a> •
   <a href="#-security-first-design">Security</a>
 </p>
 
@@ -36,44 +38,47 @@
 
 ## 🌟 Overview
 
-**Rank Pilot (AI SEO Tracker)** is an enterprise-grade full-stack SEO intelligence platform designed to replace costly third-party tools like Semrush and Ahrefs for modern web applications. 
+**Rank Pilot (AI SEO Tracker)** is a full-stack SEO intelligence platform built with the **MERN stack**, designed to give students, freelancers, and small website owners an accessible alternative to expensive commercial SEO suites like Semrush and Ahrefs.
 
-It provides **sub-second technical on-page SEO audits**, tracks live **Google SERP positions up to 50 organic results deep**, and leverages **Google Gemini AI** to produce human-quality executive summaries, prioritized remediation roadmaps, and high-impact keyword opportunities.
+It delivers **deterministic rule-based on-page SEO audits**, tracks live **Google SERP keyword positions**, uses **Google Gemini AI** for plain-language executive summaries and prioritized recommendations, supports **Continue with Google (OAuth 2.0)**, exports **data-driven PDF reports**, and scales background audits horizontally using **Redis + BullMQ**.
 
 ---
 
 ## ✨ Key Features
 
-### 🩺 1. Comprehensive Technical SEO Audit Engine
-- **Full DOM Inspection:** Deep analysis of Title tags, Meta descriptions, Canonical links, Viewport settings, Charset, Open Graph (OG), and Twitter Cards.
-- **Content & Structure Evaluation:** Heading hierarchy validator (`H1`–`H6`), body word count assessment, and top keyword extractor with density percentage.
-- **Link & Media Health:** Internal vs. external link distribution mapping, plus missing image `alt` attribute detection.
-- **Weighted Category Scoring (0–100):** Transparent scoring for:
-  - 🟢 **SEO Quality** (Meta, tags, robots, canonical)
-  - ⚡ **Performance** (Document payload weight & server response latency)
-  - ♿ **Accessibility** (Alt text coverage, semantic tags, contrast)
-  - 🛡️ **Best Practices** (HTTPS, viewport, modern web standards)
+### 🩺 1. Technical SEO Audit Engine & PDF Export
+- **Full HTML Inspection:** Analyses Title tags, Meta descriptions, Canonical links, Viewport settings, Charset, Open Graph (OG), and Twitter Cards.
+- **Content & Structure Evaluation:** Heading hierarchy validator (`H1`–`H6`), word count assessment, and top keyword extractor with density percentages.
+- **Link & Media Health:** Internal vs. external link counts and missing image `alt` attribute detection.
+- **Deterministic Weighted Scoring (0–100):** Transparent scoring independent of AI:
+  - 🟢 **SEO Quality** (`40%`) — Meta tags, headings, canonical, viewport, content length
+  - ⚡ **Performance** (`20%`) — Server response latency, HTML payload weight, image count
+  - ♿ **Accessibility** (`20%`) — Alt text coverage, language attribute, title, headings
+  - 🛡️ **Best Practices** (`20%`) — HTTPS, charset, Open Graph, Twitter Card
+- **Data-Driven PDF Export:** Download formatted SEO audit reports directly in the browser using **jsPDF** (including URL, audit date, scores, issues, and AI insights).
 
-### 🤖 2. Gemini-Powered AI Insights & Strategic Recommendations
-- **Executive AI SEO Summary:** 2–3 sentence executive diagnosis evaluating current health and core vulnerabilities.
-- **Smart Remediation Roadmap:** 4 prioritized, actionable suggestions referencing real DOM metrics from the audit.
-- **Keyword Opportunities:** Suggests high-intent long-tail search terms specific to the site's niche.
-- **On-Demand Generation & Refresh:** Single-click AI insight generator on completed reports with multi-model failover (`gemini-3.1-flash-lite` ➡️ `gemini-3.5-flash`).
+### 🤖 2. Gemini-Powered AI Insights
+- **Executive AI SEO Summary:** Concise 2–3 sentence health diagnosis and primary improvement area.
+- **Smart Recommendations:** 4 prioritized, actionable fixes referencing actual measured audit metrics.
+- **Keyword Suggestions:** Relevant target keywords tailored to the audited page.
+- **Automatic Multi-Model Fallback:** Cycles through candidate Gemini models (`gemini-3.1-flash-lite` → `gemini-3.1-flash-lite-preview` → `gemini-3.5-flash-lite` → `gemini-3.5-flash`) with 20s timeouts and strict JSON extraction.
 
-### 🎯 3. Automated Google SERP Rank Tracker
-- **Deep Search Scrapes:** Automates real Google searches up to 5 pages deep (top 50 organic results) using headless browser technology (Playwright & Browserbase).
-- **Competitor Tracking:** Automatically pinpoints target domain ranks and extracts the top 10 competing ranking domains.
-- **Historical Position Tracking:** Stores position changes over time to monitor keyword gains and drops.
+### 🎯 3. Google SERP Rank Tracker
+- **Dual Provider Architecture:** Uses **SerpApi** (up to 3 result pages by default) when `SERP_API_KEY` is configured, with a **Browserbase + Playwright** cloud-browser fallback (up to 5 pages / ~50 organic results).
+- **Competitor & History Tracking:** Pinpoints target domain rank, records daily position history, tracks movement, and captures top 10 competing domains.
+- **Pause/Resume & Refresh:** Toggle tracking on/off or trigger an on-demand rank refresh anytime.
 
-### 🛡️ 4. Enterprise-Grade SSRF Protection
-- **Zero-Trust URL Fetching:** Validates DNS hostnames, bans private IPv4/IPv6 subnets, loopback (`127.0.0.1`), link-local, multicast, and carrier-grade NAT blocks.
-- **Redirect Re-Validation:** Re-validates every redirect hop against SSRF filters to prevent DNS rebinding attacks.
-- **Resource Constraints:** Enforces 15-second timeouts, 5 MB maximum payload limits, and strict content-type verification.
+### ⚙️ 4. Scalable Background Queue (Redis + BullMQ)
+- **Async Non-Blocking Audits:** `POST /api/analysis` immediately returns a `processing` record ID so the browser never times out.
+- **Persistent Queue & Retries:** Enqueues jobs on the `seo-analysis` BullMQ queue with **3 automatic retries**, exponential backoff (`3s`), and duplicate prevention (`jobId = analysisId`).
+- **Horizontal Worker Scaling:** Standalone worker process (`npm run worker`) with configurable `WORKER_CONCURRENCY` (default `5`) and graceful `SIGINT`/`SIGTERM` shutdown.
+- **Graceful Fallback:** Automatically runs audits in-process when `REDIS_URL` is not configured.
 
-### 👥 5. Strict User Isolation & Quota Management
-- **JWT & Bcrypt Security:** Secure authentication with encrypted credential storage.
-- **Tenant Isolation:** Every analysis and tracked keyword is scoped strictly to `userId` — preventing cross-tenant access.
-- **Fair-Use Quota Engine:** Configurable daily scan allocations (50 scans/day for Free Tier) with automatic midnight reset.
+### 🔐 5. Authentication & Multi-Tenant Security
+- **Email/Password + Google OAuth:** Supports classic bcrypt/JWT sign-in and one-click **Continue with Google** (`@react-oauth/google` + `google-auth-library` ID token verification).
+- **Strict User Isolation:** Every audit and tracked keyword query is scoped to the authenticated `userId`.
+- **Enterprise-Grade SSRF Protection:** Validates hostnames, resolves DNS, blocks private/loopback/link-local IP ranges via `ipaddr.js`, manually re-validates every redirect (max 5), and enforces 15s timeouts and 5 MB payload limits.
+- **Configurable Daily Quota:** Defaults to 50 scans/day for Free accounts via `FREE_PLAN_DAILY_LIMIT`.
 
 ---
 
@@ -82,34 +87,44 @@ It provides **sub-second technical on-page SEO audits**, tracks live **Google SE
 ```mermaid
 flowchart TD
     User([👤 User / Browser])
-    
-    subgraph Frontend ["Frontend (Vercel)"]
-        ReactApp["React 19 + Vite SPA\nTailwind CSS 4 • TypeScript"]
+
+    subgraph Frontend ["Frontend (Vercel / Nginx)"]
+        ReactApp["React 19 + Vite SPA\nTailwind CSS 4 • TypeScript\nGoogle OAuth • jsPDF"]
     end
-    
+
     subgraph Backend ["Backend API (Render / Docker)"]
-        ExpressApp["Express 5 Server\nNode.js 20 ESM"]
+        ExpressApp["Express 5 REST API\nNode.js 20 ESM"]
         SSRFGuard["SSRF Guard\n(DNS & IP Filter)"]
-        HTMLAnalyzer["HTML Analyzer\nDOM Parser & Scorer"]
-        GeminiService["Gemini AI Service\n(gemini-3.1-flash-lite)"]
-        RankTracker["SERP Tracker\nBrowserbase SDK"]
+        HTMLAnalyzer["HTML Analyzer\nParser & Scorer"]
+        GeminiService["Gemini AI Service\n(Fallback Chain)"]
+        RankTracker["SERP Rank Tracker\nSerpApi / Browserbase"]
     end
-    
-    subgraph CloudServices ["Cloud Infrastructure"]
-        MongoAtlas[("MongoDB Atlas\nCloud Cluster")]
-        GoogleAI["Google Gemini API\nGenerative AI"]
-        Browserbase["Browserbase Cloud\nHeadless Chromium"]
+
+    subgraph QueueLayer ["Horizontal Scaling Layer"]
+        Redis[("Redis 7\nBullMQ Queue")]
+        Workers["BullMQ Worker(s)\nworker-1 • worker-2 • worker-N"]
+    end
+
+    subgraph CloudServices ["External Services & DB"]
+        MongoAtlas[("MongoDB Atlas")]
+        GoogleAuth["Google OAuth 2.0"]
+        GoogleAI["Google Gemini API"]
+        SerpProviders["SerpApi / Browserbase Cloud"]
     end
 
     User -->|HTTPS| ReactApp
+    ReactApp -->|ID Token| GoogleAuth
     ReactApp -->|REST API + JWT| ExpressApp
-    ExpressApp --> SSRFGuard
+    ExpressApp -->|Enqueue Job (if REDIS_URL)| Redis
+    Redis --> Workers
+    Workers --> SSRFGuard
     SSRFGuard -->|Safe HTTP Fetch| TargetSite([🌐 Target Website])
-    TargetSite -->|HTML Stream| HTMLAnalyzer
+    TargetSite -->|HTML| HTMLAnalyzer
     HTMLAnalyzer --> GeminiService
     GeminiService -->|REST| GoogleAI
+    Workers --> MongoAtlas
     ExpressApp --> RankTracker
-    RankTracker -->|WebSocket / Cloud| Browserbase
+    RankTracker --> SerpProviders
     ExpressApp --> MongoAtlas
 ```
 
@@ -119,12 +134,13 @@ flowchart TD
 
 | Domain | Technologies Used |
 |---|---|
-| **Frontend** | React 19, TypeScript, Vite 8, Tailwind CSS 4, React Router 7, Axios, Lucide Icons, React Hot Toast |
-| **Backend** | Node.js 20 (ESM), Express 5, Mongoose 9, JWT (`jsonwebtoken`), Bcrypt |
-| **Artificial Intelligence** | Google Gemini API (`gemini-3.1-flash-lite`, `gemini-3.5-flash`), Google GenAI |
-| **Automation & Scraping** | Playwright Core, Browserbase Cloud SDK (`@browserbasehq/sdk`) |
-| **DevOps & Containers** | Docker (Alpine Multi-Stage), Nginx 1.27, Docker Compose, Render, Vercel |
-| **Testing** | Node.js Native Test Runner (`node --test`), 23/23 Automated Unit Tests |
+| **Frontend** | React 19, TypeScript, Vite 8, Tailwind CSS 4, React Router 7, Axios, jsPDF, `@react-oauth/google`, Lucide Icons, React Hot Toast |
+| **Backend** | Node.js 20 (ESM), Express 5, Mongoose 9, `jsonwebtoken`, `bcrypt`, `google-auth-library` |
+| **Queue & Scaling** | Redis 7, BullMQ, `ioredis` |
+| **Artificial Intelligence** | Google Gemini API (`gemini-3.1-flash-lite`, `gemini-3.5-flash-lite`, `gemini-3.5-flash`) |
+| **SERP & Automation** | SerpApi, Playwright Core, Browserbase Cloud SDK (`@browserbasehq/sdk`) |
+| **DevOps & Hosting** | Docker (Multi-Stage Alpine), Nginx 1.27, Docker Compose, Render, Vercel |
+| **Testing** | Node.js Native Test Runner (`node --test`) — **30/30 passing unit tests** |
 
 ---
 
@@ -133,32 +149,37 @@ flowchart TD
 * 🌐 **Production Frontend:** [https://ai-seo-tracker.vercel.app](https://ai-seo-tracker.vercel.app)
 * ⚙️ **Production API:** [https://seo-tracker-backend-u651.onrender.com](https://seo-tracker-backend-u651.onrender.com)
 
+> **Note:** The Render free tier backend may sleep after inactivity; the first request can take ~30–50 seconds to wake up.
+
 ---
 
 ## 📦 Project Directory Structure
 
 ```text
 AI-SEO-Tracker/
-├── client/                      # React 19 Frontend
+├── client/                         # React 19 + TypeScript Frontend
 │   ├── src/
-│   │   ├── components/          # Reusable UI (ScoreGauge, IssueCard, AnalysesCard, Navbar)
-│   │   ├── context/             # Global Auth, Theme & API Context
-│   │   ├── pages/               # Dashboard, Analyze, Report, RankTracker, History, Auth
-│   │   └── App.tsx              # Application Routes & Protected Wrappers
-│   ├── Dockerfile               # Multi-stage production build (Node build -> Nginx serve)
-│   ├── nginx.conf               # High-performance SPA routing + asset cache
-│   └── vercel.json              # Vercel deployment configuration
-├── server/                      # Express 5 Backend
-│   ├── config/                  # MongoDB Atlas connection & index initialization
-│   ├── controllers/             # Auth, Analysis, and Rank tracking controllers
-│   ├── middleware/              # JWT verification middleware
-│   ├── models/                  # Mongoose Schemas (User, Analysis, KeywordTracking)
-│   ├── routes/                  # API endpoints (/api/auth, /api/analysis, /api/rank)
-│   ├── services/                # SSRF Guard, HTML Analyzer, Gemini AI, SERP Scraper
-│   ├── tests/                   # 23 unit tests (SSRF, Analyzer, Quota, Access Control)
-│   └── Dockerfile               # Production Node.js Alpine container
-├── docker-compose.yml           # Full-stack multi-container orchestrator
-└── render.yaml                  # Render Infrastructure-as-Code Blueprint
+│   │   ├── components/             # ScoreGauge, IssueCard, AnalysesCard, Navbar, ProtectedRoute
+│   │   ├── context/                # AppContext (Auth + Google OAuth + API), ThemeContext
+│   │   ├── pages/                  # Home, Login, Dashboard, Analyze, Report, RankTracker, RankDetail, History
+│   │   ├── utils/                  # generateSeoReportPdf.ts (jsPDF export)
+│   │   └── App.tsx                 # Routes & Protected Wrappers
+│   ├── Dockerfile                  # Multi-stage production build (Node -> Nginx)
+│   ├── nginx.conf                  # SPA routing + gzip + asset caching
+│   └── vercel.json                 # Vercel deployment config
+├── server/                         # Express 5 Backend
+│   ├── config/                     # db.js (MongoDB Atlas), redis.js (ioredis connection)
+│   ├── controllers/                # authController, analysisController, rankController
+│   ├── middleware/                 # auth.js (JWT verification)
+│   ├── models/                     # User, Analysis, KeywordTracking
+│   ├── queues/                     # analysisQueue.js (BullMQ queue + enqueue helper)
+│   ├── routes/                     # /api/auth, /api/analysis, /api/rank
+│   ├── services/                   # ssrfGuard, htmlAnalyzer, analysisService, geminiService, rankTrackerService
+│   ├── workers/                    # analysisWorker.js (scalable BullMQ consumer)
+│   ├── tests/                      # 30 automated unit tests (incl. analysisQueue.test.js)
+│   └── Dockerfile                  # Production Node.js Alpine image
+├── docker-compose.yml              # Redis + Backend + Scalable Worker + Frontend (Nginx)
+└── render.yaml                     # Render Blueprint configuration
 ```
 
 ---
@@ -168,7 +189,8 @@ AI-SEO-Tracker/
 ### Prerequisites
 * **Node.js** `20.19+` or `22.12+`
 * **npm** `10+`
-* **MongoDB** (local or MongoDB Atlas connection string)
+* **MongoDB** (local or MongoDB Atlas URI)
+* **Redis** *(optional for local dev — required only when testing BullMQ workers)*
 
 ### 1. Clone the Repository
 ```bash
@@ -184,47 +206,63 @@ PORT=5000
 MONGODB_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/seo-tracker
 JWT_SECRET=your_super_secret_jwt_key
 GEMINI_API_KEY=your_gemini_api_key
+SERP_API_KEY=your_serpapi_key
 BROWSERBASE_API_KEY=your_browserbase_api_key
-CLIENT_URL=http://localhost:5173
+GOOGLE_CLIENT_ID=your_google_oauth_client_id
 GOOGLE_SEARCH_COUNTRY=in
 GOOGLE_SEARCH_LANGUAGE=en
+CLIENT_URL=http://localhost:5173
+FREE_PLAN_DAILY_LIMIT=50
+
+# Optional: Enable Redis + BullMQ workers for horizontal scaling
+REDIS_URL=redis://localhost:6379
+WORKER_CONCURRENCY=5
 ```
 
 Create `client/.env`:
 ```dotenv
 VITE_BACKEND_URL=http://localhost:5000
+VITE_GOOGLE_CLIENT_ID=your_google_oauth_client_id
 ```
 
 ### 3. Install Dependencies & Run
 
 ```bash
-# Terminal 1: Backend
+# Terminal 1: Backend API
 cd server
 npm install
-npm run server       # Runs with nodemon on port 5000
+npm run server       # http://localhost:5000
 
-# Terminal 2: Frontend
+# Terminal 2: BullMQ Worker (only needed when REDIS_URL is configured)
+cd server
+npm run worker
+
+# Terminal 3: Frontend
 cd client
 npm install
-npm run dev          # Runs on http://localhost:5173
+npm run dev          # http://localhost:5173
 ```
 
 ---
 
-## 🐳 Docker Deployment (1-Command Full Stack)
+## 🐳 Docker Deployment & Horizontal Scaling
 
-Spin up both the **Frontend (Nginx)** and **Backend (Node.js)** containers seamlessly:
+Spin up **Redis**, **Backend API**, **Worker**, and **Frontend (Nginx)** with one command:
 
 ```bash
 # 1. Copy sample environment file
 cp .env.example .env
 
-# 2. Fill in your credentials in .env, then run:
+# 2. Fill in your credentials in .env, then start all services:
 docker compose up --build -d
+
+# 3. Scale BullMQ workers horizontally (e.g., 3 concurrent worker containers):
+docker compose up --build -d --scale worker=3
 ```
 
 - **Frontend Application:** `http://localhost:3000`
 - **Backend API:** `http://localhost:5000`
+- **Redis Queue:** `localhost:6379`
 
 To stop containers:
 ```bash
@@ -235,14 +273,14 @@ docker compose down
 
 ## 🧪 Testing & Code Quality
 
-The test suite covers SSRF attack vectors, HTML parsing logic, quota controls, and data ownership:
+The automated test suite covers access control, HTML parsing/scoring, SSRF mitigation, rank tracking (SerpApi & Browserbase), rank utilities, and BullMQ queue behavior:
 
 ```bash
-# Run server test suite (23 tests)
+# Run server test suite (30 tests)
 cd server
 npm test
 
-# Run client linting & type checks
+# Run client lint & production build
 cd ../client
 npm run lint
 npm run build
@@ -250,15 +288,18 @@ npm run build
 
 ```text
 ✔ getAnalysis rejects invalid ObjectId with 400
-✔ getAnalysis queries strictly with authenticated userId
-✔ deleteAnalysis enforces user ownership
-✔ extractSeoData parses metadata, headings, links, and images
+✔ getAnalysis queries strictly with the authenticated userId
+✔ deleteAnalysis enforces user ownership and returns 404 if record belongs to someone else
+✔ isRedisEnabled returns false when REDIS_URL is not set
+✔ enqueueAnalysis returns false when no queue is configured
+✔ enqueueAnalysis adds job with analysisId as jobId when queue is provided
+✔ extractSeoData parses metadata, headings, links, and images accurately
 ✔ computeSeoScoreAndIssues awards high score for compliant page
-✔ isIpSafe correctly detects public vs private/loopback/link-local IPs
-✔ validateHostSafe rejects hosts resolving to restricted IPs
+✔ uses SerpApi when SERP_API_KEY is configured and stops once domain is found
+✔ isIpSafe correctly detects public unicast vs private/loopback/link-local IPs
 ✔ safeFetchHtml re-validates redirect destinations against SSRF
 ...
-ℹ pass 23 / 23 (100% passing)
+ℹ tests 30 | pass 30 | fail 0 (100% passing)
 ```
 
 ---
@@ -272,15 +313,16 @@ All protected routes require an `Authorization: Bearer <token>` header.
 |---|---|---|---|
 | `POST` | `/api/auth/register` | Register new user account | ❌ No |
 | `POST` | `/api/auth/login` | Login user & return JWT token | ❌ No |
+| `POST` | `/api/auth/google` | Verify Google ID token & return JWT token | ❌ No |
 | `GET` | `/api/auth/user` | Fetch active user profile & daily quota | 🔒 Yes |
 
 ### 🔍 SEO Analysis (`/api/analysis`)
 | Method | Endpoint | Description | Auth |
 |---|---|---|---|
 | `POST` | `/api/analysis` | Queue a website URL for technical audit | 🔒 Yes |
-| `GET` | `/api/analysis` | List user audits (supports `?page=`, `?search=`, `?sort=`) | 🔒 Yes |
+| `GET` | `/api/analysis` | List user audits (`?page=`, `?search=`, `?sort=`, `?status=`) | 🔒 Yes |
 | `GET` | `/api/analysis/:id` | Get audit results & category scores | 🔒 Yes |
-| `POST` | `/api/analysis/:id/ai-insights` | Generate/regenerate Gemini AI insights on demand | 🔒 Yes |
+| `POST` | `/api/analysis/:id/ai-insights` | Generate/regenerate Gemini AI insights | 🔒 Yes |
 | `DELETE` | `/api/analysis/:id` | Delete an audit record | 🔒 Yes |
 
 ### 📈 SERP Rank Tracking (`/api/rank`)
@@ -289,23 +331,25 @@ All protected routes require an `Authorization: Bearer <token>` header.
 | `POST` | `/api/rank/add` | Add `{ keyword, url }` to track Google rank | 🔒 Yes |
 | `GET` | `/api/rank/list` | List all tracked keywords & latest ranks | 🔒 Yes |
 | `GET` | `/api/rank/:id` | Get rank history, competitors & trends | 🔒 Yes |
-| `POST` | `/api/rank/:id/refresh` | Trigger real-time Google search scrape | 🔒 Yes |
+| `POST` | `/api/rank/:id/refresh` | Trigger real-time rank check | 🔒 Yes |
+| `POST` | `/api/rank/:id/toggle` | Pause or resume tracking for a keyword | 🔒 Yes |
 | `DELETE` | `/api/rank/:id` | Remove a tracked keyword | 🔒 Yes |
 
 ---
 
 ## 🔒 Security-First Design
 
-1. **DNS Rebinding & SSRF Mitigation:** DNS resolution occurs prior to HTTP requests. Every resolved IP is checked against RFC 1918, RFC 3927, and RFC 6598 private blocks. All redirect hops are recursively validated.
-2. **Denial of Service Prevention:** Streaming HTTP requests are bounded by `maxByteLength = 5MB` and abort signals (`timeout = 15s`).
-3. **Cross-Tenant Isolation:** Database queries enforce `{ _id: recordId, userId: req.userId }` on all mutating and reading operations.
-4. **Strict CORS Policy:** Whitelists allowed production origins only.
+1. **SSRF Mitigation:** Validates URLs and DNS resolution prior to HTTP fetches, blocks private/loopback/link-local/carrier-grade NAT ranges (`ipaddr.js`), and manually re-validates every redirect hop (max 5).
+2. **Resource Exhaustion Protection:** Enforces `15s` request timeouts, `5 MB` max payload size, strict HTML content-type validation, and configurable daily scan quotas (`FREE_PLAN_DAILY_LIMIT`).
+3. **Authentication & Account Safety:** Salted `bcrypt` hashing (excluded from responses), verified Google OAuth ID tokens (`email_verified === true`), and signed 30-day JWT tokens.
+4. **Cross-Tenant Isolation:** Database queries enforce `{ _id: recordId, userId: req.userId }` on reads, updates, and deletes.
+5. **Strict CORS & Env Hygiene:** Whitelists allowed origins only; all secrets remain in environment variables excluded from Git.
 
 ---
 
 ## 📄 License
 
-This project is licensed under the **MIT License** — feel free to use, modify, and build upon this code for personal or commercial projects. See the [LICENSE](LICENSE) file for details.
+This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
 
 ---
 
